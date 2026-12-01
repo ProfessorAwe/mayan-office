@@ -1,0 +1,6 @@
+{
+  "name": "mayan-office",
+  "version": "0.1.0",
+  "description": "A 16-bit Mayan and Aztec office: the staff get to work while Claude does.",
+  "types": "./types/index.d.ts"
+}
