@@ -320,6 +320,15 @@ function armDown(p, side) {
   hand(g, fx, p.ty + 30, p.b.arm, sk)
   g.shade([sk, p.o.huipil]); return g.outline()
 }
+// a little pink heart for flirting
+function heart() {
+  const g = new Grid(9, 8)
+  g.art(1, 1, ['PP.PP', 'PWPPPP'.slice(0, 5), 'PPPPP', '.PPP.', '..P..'].map(r => r), { P: PINK, W: '#ffd6e6' })
+  g.rect(0, 2, 1, 2, PINK); g.rect(6, 2, 1, 2, PINK)
+  return g.outline()
+}
+// a folded note sealed with a heart
+function note() { const g = new Grid(11, 9); g.rect(1, 1, 9, 7, PAPER); g.rect(1, 4, 9, 1, PAPER_D); g.rect(4, 2, 3, 2, PINK); return g.outline() }
 function cup(g, x, y) { g.rect(x, y, 7, 8, '#9a5a36'); g.rect(x, y, 7, 2, '#7fb6c9'); g.rect(x + 1, y + 5, 5, 1, GOLD_D) }
 function armReach(p, side, item) {
   const ox = 20, g = new Grid(GW + 40, p.H), sk = p.o.skin, x = (side < 0 ? p.armL : p.armR) + ox
@@ -680,6 +689,7 @@ bg.push(`<rect class="fl" x="317" y="54" width="6" height="6" fill="#ffb45a"/>`)
     + layer('k-up', armRaise(tw, 1), twX, twY)
     + layer('k-carry', armsHold(tw, 'paper'), twX, twY)
     + layer('talk t1', scrollGlyph(TEAL), twX + GCX + 12, twY + 4)
+    + layer('hk', heart(), twX + GCX - 5, twY - 10)
     + `</g>`)
   // full-figured woman with long hair: fills a cup at the cooler, brings it to the scribe
   const lw = woman({ body: 'busty', hair: 'long', skin: '#b67c52', look: -1, huipil: '#4a2350', yoke: [PINK, ORANGE, YELLOW, TEAL, '#1a1420'], skirt: '#16131a', skirt2: PINK, pattern: 'motif', faja: TEAL, ear: 'jade' })
@@ -692,6 +702,8 @@ bg.push(`<rect class="fl" x="317" y="54" width="6" height="6" fill="#ffb45a"/>`)
     + layer('l-fill', lwReach.g, lwX - lwReach.ox, lwY)
     + layer('l-carry', armsHold(lw, 'cup'), lwX, lwY)
     + layer('talk t2', scrollGlyph(PINK), lwX + GCX - 34, lwY + 8)
+    + layer('l-note', note(), lwX + GCX - 5, lwY + lw.ty + 9)
+    + layer('hl', heart(), lwX + GCX - 5, lwY + 6)
     + `</g>`)
   R.push(paths(plant(), 2, 456))
 }
@@ -705,7 +717,7 @@ const COMMON = `
 @keyframes tw{0%,80%{opacity:1}85%{opacity:.35}90%,100%{opacity:1}}
 .fl{animation:fl 3s steps(1) infinite}@keyframes fl{0%,49%{opacity:1}50%,100%{opacity:.75}}
 .sec{transform-origin:118px 28px;animation:spin 60s steps(60) infinite}@keyframes spin{to{transform:rotate(360deg)}}
-.drawer,.b-reach,.b-raise,.w-up,.w-write,.talk,.k-up,.k-carry,.l-fill,.l-carry,.p-carry,.scr-work,.tray,.tray2,.desk-cup,.wb-new{opacity:0}
+.drawer,.b-reach,.b-raise,.w-up,.w-write,.talk,.hk,.hl,.l-note,.k-up,.k-carry,.l-fill,.l-carry,.p-carry,.scr-work,.tray,.tray2,.desk-cup,.wb-new{opacity:0}
 `
 const loop = (name, frames) => `@keyframes ${name}{${frames}}`
 
@@ -723,7 +735,7 @@ class Route {
   until(t) { return t > this.t ? this.hold(t - this.t) : this }
 }
 const pct = (t, T) => +(t / T * 100).toFixed(1)
-const moves = (cls, r) => `.${cls}{animation:${cls} ${r.t.toFixed(2)}s infinite}` + loop(cls, r.k.map(([t, x, y, n]) => `${pct(t, r.t)}%{transform:translate(${Math.round(x)}px,${Math.round(y)}px)${n > 1 ? `;animation-timing-function:steps(${n})` : ''}}`).join(''))
+const moves = (cls, r) => `.${cls}{animation:${cls} ${r.t.toFixed(2)}s infinite}` + loop(cls, r.k.map(([t, x, y, n]) => `${pct(t, r.t)}%{translate:${Math.round(x)}px ${Math.round(y)}px${n > 1 ? `;animation-timing-function:steps(${n})` : ''}}`).join(''))
 // shown during the given [from, to] windows, hidden otherwise (or the reverse)
 function shows(cls, T, wins, invert = false) {
   const on = invert ? 0 : 1, off = 1 - on
@@ -742,8 +754,9 @@ for (let i = 0; i < 2; i++) {
   runner.go(0, 122).go(96, 122).hold(0.5); pCarry.push([a, runner.t]); const b = runner.t
   runner.hold(0.7).go(0, 122).go(0, 0).until(e0 + 12); pTray.push([b, runner.t - 0.4])
 }
-runner.hold(0.9); { const a = runner.t; runner.go(0, 122).go(600, 122).hold(0.6); pCarry.push([a, runner.t]) }
-runner.hold(2.4).go(0, 122).go(0, 0).hold(1)
+// her long walk keeps to a lane in front of the right-hand desks, not behind them
+runner.hold(0.9); { const a = runner.t; runner.go(0, 156).go(600, 156).hold(0.6); pCarry.push([a, runner.t]) }
+runner.hold(2.4).go(0, 156).go(0, 0).hold(1)
 // Long hair: fills a cup, carries it all the way over to the warrior's side and
 // back, then two cup runs to the scribe.
 const longhair = new Route(), lFill = [], lCarry = [], lCup = [], lTalk = []
@@ -756,10 +769,17 @@ for (let i = 0; i < 2; i++) {
   longhair.hold(1).go(0, 0).until(e0 + 12)
   lCup.push([b, longhair.t - 0.4]); lTalk.push([longhair.t - 2.6, longhair.t - 1])
 }
+longhair.until(48)
+// Once a cycle, while both are home, the curvy woman passes her a note: a heart
+// pops over each of them and she holds the note to her chest. 32.4 s is when the
+// curvy woman is home and waving in her own loop.
+const FLIRT = 32.4, lNote = [[FLIRT + 0.2, FLIRT + 3.2]]
+if (longhair.t !== 48) throw new Error('long hair must keep a 48 s cycle to meet the curvy woman')
 const lHands = [...lFill, ...lCarry].sort((p, q) => p[0] - q[0])
 const ROUTES = moves('wk-p', runner) + shows('p-carry', runner.t, pCarry) + shows('p-rest', runner.t, pCarry, true) + shows('tray', runner.t, pTray)
   + moves('wk-l', longhair) + shows('l-fill', longhair.t, lFill) + shows('l-carry', longhair.t, lCarry) + shows('l-rest', longhair.t, lHands, true)
   + shows('desk-cup', longhair.t, lCup) + shows('t2', longhair.t, lTalk)
+  + shows('l-note', 48, lNote) + shows('hk', 48, [[FLIRT, FLIRT + 1.8]]) + shows('hl', 48, [[FLIRT + 1, FLIRT + 3]])
 const WORK = `
 .scr-idle{opacity:0}.scr-work.a{opacity:1;animation:sa 2.4s steps(1) infinite}.scr-work.b{animation:sb 2.4s steps(1) infinite}
 @keyframes sa{0%,49%{opacity:1}50%,100%{opacity:0}}@keyframes sb{0%,49%{opacity:0}50%,100%{opacity:1}}
