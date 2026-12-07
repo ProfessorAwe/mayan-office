@@ -195,8 +195,13 @@ function face(g, cx, cy, o) {
     g.set(ix, cy - 1, K); g.set(ix + (look < 0 ? -1 : 1), cy - 1, IRIS)
     g.rect(x0 + 1, cy, 3, 1, lo(sk)) // lower lid
   }
-  g.rect(cx + 1, cy + 1, 1, 3, lo(sk)); g.set(cx, cy + 4, hi(sk))
-  g.set(cx - 1, cy + 5, lo(lo(sk))); g.set(cx + 2, cy + 5, lo(lo(sk)))
+  const n = o.nose ?? 0
+  if (!n) { g.rect(cx + 1, cy + 1, 1, 3, lo(sk)); g.set(cx, cy + 4, hi(sk)); g.set(cx - 1, cy + 5, lo(lo(sk))); g.set(cx + 2, cy + 5, lo(lo(sk))) }
+  else { // a strong Maya nose: a high bridge from between the brows down to broad nostrils
+    g.rect(cx + 1, cy - 2, n, 7, lo(sk)); g.rect(cx, cy, 1, 4, hi(sk))
+    g.rect(cx - 1 - n, cy + 5, 4 + 2 * n, 1, lo(sk)); g.set(cx, cy + 5, hi(sk))
+    g.set(cx - 1 - n, cy + 6, lo(lo(sk))); g.set(cx + 2 + n, cy + 6, lo(lo(sk)))
+  }
   const lip = o.lip ?? mix(sk, RED, 0.45)
   g.rect(cx - 3, cy + 8, 6, 1, lo(lip)); g.rect(cx - 3, cy + 9, 6, 1, lip); g.set(cx - 1, cy + 9, hi(lip))
   g.set(cx - 4, cy + 8, lo(sk)); g.set(cx + 3, cy + 8, lo(sk))
@@ -237,16 +242,21 @@ function woman(o) {
   if (o.hair === 'braids') g.rect(cx - rx - 3, top + 8, 2 * rx + 6, 20, HAIR)
   g.rect(cx - 5, top + 25, 10, 8, lo(sk))
   // huipil
-  for (let t = 0; t < b.torso; t++) {
-    const w = t < 4 ? Math.round(b.sh - 6 + t * 1.5) : t < 14 ? b.bw : Math.round(b.bw + (b.waist - b.bw) * (t - 14) / (b.torso - 14))
-    g.rect(cx - Math.floor(w / 2), ty + t, w, 1, o.huipil)
-  }
+  const torsoW = t => t < 4 ? Math.round(b.sh - 6 + t * 1.5) : t < 14 ? b.bw : Math.round(b.bw + (b.waist - b.bw) * (t - 14) / (b.torso - 14))
+  for (let t = 0; t < b.torso; t++) g.rect(cx - Math.floor(torsoW(t) / 2), ty + t, torsoW(t), 1, o.huipil)
   if (b.bust) { g.ellipse(cx - 8, ty + 12, 11.5 * b.bust, 8.5 * b.bust, o.huipil); g.ellipse(cx + 7, ty + 12, 11.5 * b.bust, 8.5 * b.bust, o.huipil) }
   yoke(g, cx - Math.floor((b.sh - 12) / 2), ty + 3, b.sh - 12, b.bust ? 6 : 9, o.huipil, o.yoke)
   if (b.bust) {
     for (let x = cx - 20; x <= cx + 19; x++) if (g.get(x, ty + 20) === o.huipil) g.set(x, ty + 20, lo(o.huipil))
     g.rect(cx - 1, ty + 9, 1, 10, lo(o.huipil))
     g.rect(cx - 13, ty + 8, 5, 1, hi(hi(o.huipil))); g.rect(cx + 3, ty + 8, 5, 1, hi(hi(o.huipil)))
+  }
+  // a cropped huipil: an embroidered hem, then a strip of bare waist above the belt
+  if (o.crop) {
+    const c0 = b.torso - o.crop
+    for (let t = c0; t < b.torso; t++) g.rect(cx - Math.floor(torsoW(t) / 2), ty + t, torsoW(t), 1, sk)
+    for (let x = 0; x < torsoW(c0 - 1); x++) g.set(cx - Math.floor(torsoW(c0 - 1) / 2) + x, ty + c0 - 1, o.yoke[x % 4 < 2 ? 0 : 1])
+    g.set(cx, fj - 3, lo(sk))
   }
   // neckline and necklaces
   g.rect(cx - 6, ty, 12, 3, lo(sk)); g.rect(cx - 4, ty + 3, 8, 2, lo(sk))
@@ -350,10 +360,11 @@ function armRaise(p, side, marker) {
   if (marker) g.rect(fx + 2, p.ty - 22, 2, 7, '#1d2a3a')
   g.shade([sk, p.o.huipil]); return g.outline()
 }
-function armsHold(p, item) {
+// one = carry in the right hand only, for women whose left arm already hangs at her side
+function armsHold(p, item, one) {
   const g = new Grid(GW, p.H), sk = p.o.skin
-  sleeve(g, p, p.armL); sleeve(g, p, p.armR)
-  g.rect(p.armL + 2, p.ty + 14, p.cx - p.armL - 4, 6, sk); g.rect(p.cx + 2, p.ty + 14, p.armR + p.b.arm - p.cx - 2, 6, sk)
+  if (!one) { sleeve(g, p, p.armL); g.rect(p.armL + 2, p.ty + 14, p.cx - p.armL - 4, 6, sk) }
+  sleeve(g, p, p.armR); g.rect(p.cx + 2, p.ty + 14, p.armR + p.b.arm - p.cx - 2, 6, sk)
   if (item === 'cup') cup(g, p.cx - 3, p.ty + 10)
   else { g.rect(p.cx - 9, p.ty + 10, 18, 13, PAPER); for (let i = 0; i < 5; i++) g.rect(p.cx - 7, p.ty + 12 + i * 2, 14, 1, PAPER_D) }
   g.shade([sk, p.o.huipil]); return g.outline()
@@ -613,7 +624,7 @@ bg.push(`<rect class="fl" x="317" y="54" width="6" height="6" fill="#ffb45a"/>`)
   L.push(paths(cabinet(), 4, 120))
   L.push(layer('drawer', drawerOpen(), 1, 148))
   // braids woman (thin): files at the cabinet, writes on the whiteboard
-  const bw = woman({ body: 'thin', hair: 'braids', skin: '#a66b43', look: -1, huipil: '#e6dcc6', yoke: [RED, PURPLE, TEAL, PINK], skirt: '#8e2a22', skirt2: '#d9a23a', pattern: 'ikat', faja: PURPLE, ear: 'gold' })
+  const bw = woman({ body: 'thin', hair: 'braids', skin: '#a66b43', nose: 1, look: -1, huipil: '#e6dcc6', yoke: [RED, PURPLE, TEAL, PINK], skirt: '#8e2a22', skirt2: '#d9a23a', pattern: 'ikat', faja: PURPLE, ear: 'gold' })
   const bwX = 76 - GCX, bwY = 238 - bw.H
   const bwR = armReach(bw, -1, 'paper')
   L.push(`<g class="wk-b">`
@@ -645,7 +656,7 @@ bg.push(`<rect class="fl" x="317" y="54" width="6" height="6" fill="#ffb45a"/>`)
   L.push(`<rect class="w-write pen" x="143" y="316" width="2" height="10" fill="#1d2a3a"/>`)
   L.push(paths(deskArm(wr.sk, wrX + wr.cx + 22, wrY + wr.ty + 8, 176, 322, GOLD), 0, 0))
   // the runner: petite woman walking papers from the cabinet to the desk
-  const pw = woman({ body: 'petite', hair: 'bob', skin: '#8c5634', look: 0, huipil: '#b3232c', yoke: ['#1d1a2a', YELLOW, TEAL, '#1d1a2a'], skirt: '#26305c', skirt2: '#d8d0bc', pattern: 'ikat', faja: GOLD, ear: 'flare', beads: RED })
+  const pw = woman({ body: 'petite', hair: 'bob', skin: '#8c5634', nose: 2, crop: 6, look: 0, huipil: '#b3232c', yoke: ['#1d1a2a', YELLOW, TEAL, '#1d1a2a'], skirt: '#26305c', skirt2: '#d8d0bc', pattern: 'ikat', faja: GOLD, ear: 'flare', beads: RED })
   const pwX = 30 - GCX, pwY = 300 - pw.H
   L.push(`<g class="wk-p">`
     + layer('p-rest', armDown(pw, -1), pwX, pwY) + layer('p-rest', armDown(pw, 1), pwX, pwY)
@@ -680,19 +691,19 @@ bg.push(`<rect class="fl" x="317" y="54" width="6" height="6" fill="#ffb45a"/>`)
   const deskCup = new Grid(10, 11); cup(deskCup, 1, 1); deskCup.outline(); R.push(layer('desk-cup', deskCup, 150, 270))
   R.push(paths(cooler(), 194, 336))
   // curvy woman with horn buns: chats, carries papers up to the scribe
-  const tw = woman({ body: 'curvy', hair: 'horns', skin: '#6e4329', look: 1, huipil: '#c2367a', yoke: [YELLOW, TEAL, '#ffffff', ORANGE], skirt: '#2a6a7a', skirt2: PURPLE, skirt3: '#e6dcc6', pattern: 'plaid', faja: RED, ear: 'gold', lip: '#b3302a' })
+  const tw = woman({ body: 'curvy', hair: 'horns', skin: '#6e4329', nose: 2, crop: 7, look: 1, huipil: '#c2367a', yoke: [YELLOW, TEAL, '#ffffff', ORANGE], skirt: '#2a6a7a', skirt2: PURPLE, skirt3: '#e6dcc6', pattern: 'plaid', faja: RED, ear: 'gold', lip: '#b3302a' })
   const twX = 92 - GCX, twY = 474 - tw.H
   R.push(`<g class="wk-k">`
     + paths(armDown(tw, -1), twX, twY)
     + layer('k-rest', armDown(tw, 1), twX, twY)
     + paths(tw.g, twX, twY)
     + layer('k-up', armRaise(tw, 1), twX, twY)
-    + layer('k-carry', armsHold(tw, 'paper'), twX, twY)
+    + layer('k-carry', armsHold(tw, 'paper', 1), twX, twY)
     + layer('talk t1', scrollGlyph(TEAL), twX + GCX + 12, twY + 4)
     + layer('hk', heart(), twX + GCX - 5, twY - 10)
     + `</g>`)
   // full-figured woman with long hair: fills a cup at the cooler, brings it to the scribe
-  const lw = woman({ body: 'busty', hair: 'long', skin: '#b67c52', look: -1, huipil: '#4a2350', yoke: [PINK, ORANGE, YELLOW, TEAL, '#1a1420'], skirt: '#16131a', skirt2: PINK, pattern: 'motif', faja: TEAL, ear: 'jade' })
+  const lw = woman({ body: 'busty', hair: 'long', skin: '#b67c52', nose: 1, look: -1, huipil: '#4a2350', yoke: [PINK, ORANGE, YELLOW, TEAL, '#1a1420'], skirt: '#16131a', skirt2: PINK, pattern: 'motif', faja: TEAL, ear: 'jade' })
   const lwX = 164 - GCX, lwY = 478 - lw.H
   const lwReach = armReach(lw, 1, 'cup')
   R.push(`<g class="wk-l">`
@@ -700,7 +711,7 @@ bg.push(`<rect class="fl" x="317" y="54" width="6" height="6" fill="#ffb45a"/>`)
     + layer('l-rest', armDown(lw, 1), lwX, lwY)
     + paths(lw.g, lwX, lwY)
     + layer('l-fill', lwReach.g, lwX - lwReach.ox, lwY)
-    + layer('l-carry', armsHold(lw, 'cup'), lwX, lwY)
+    + layer('l-carry', armsHold(lw, 'cup', 1), lwX, lwY)
     + layer('talk t2', scrollGlyph(PINK), lwX + GCX - 34, lwY + 8)
     + layer('l-note', note(), lwX + GCX - 5, lwY + lw.ty + 9)
     + layer('hl', heart(), lwX + GCX - 5, lwY + 6)
