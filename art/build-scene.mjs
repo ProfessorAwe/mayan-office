@@ -195,13 +195,8 @@ function face(g, cx, cy, o) {
     g.set(ix, cy - 1, K); g.set(ix + (look < 0 ? -1 : 1), cy - 1, IRIS)
     g.rect(x0 + 1, cy, 3, 1, lo(sk)) // lower lid
   }
-  const n = o.nose ?? 0
-  if (!n) { g.rect(cx + 1, cy + 1, 1, 3, lo(sk)); g.set(cx, cy + 4, hi(sk)); g.set(cx - 1, cy + 5, lo(lo(sk))); g.set(cx + 2, cy + 5, lo(lo(sk))) }
-  else { // a strong Maya nose: a high bridge from between the brows down to broad nostrils
-    g.rect(cx + 1, cy - 2, n, 7, lo(sk)); g.rect(cx, cy, 1, 4, hi(sk))
-    g.rect(cx - 1 - n, cy + 5, 4 + 2 * n, 1, lo(sk)); g.set(cx, cy + 5, hi(sk))
-    g.set(cx - 1 - n, cy + 6, lo(lo(sk))); g.set(cx + 2 + n, cy + 6, lo(lo(sk)))
-  }
+  g.rect(cx + 1, cy + 1, 1, 3, lo(sk)); g.set(cx, cy + 4, hi(sk))
+  g.set(cx - 1, cy + 5, lo(lo(sk))); g.set(cx + 2, cy + 5, lo(lo(sk)))
   const lip = o.lip ?? mix(sk, RED, 0.45)
   g.rect(cx - 3, cy + 8, 6, 1, lo(lip)); g.rect(cx - 3, cy + 9, 6, 1, lip); g.set(cx - 1, cy + 9, hi(lip))
   g.set(cx - 4, cy + 8, lo(sk)); g.set(cx + 3, cy + 8, lo(sk))
@@ -624,7 +619,7 @@ bg.push(`<rect class="fl" x="317" y="54" width="6" height="6" fill="#ffb45a"/>`)
   L.push(paths(cabinet(), 4, 120))
   L.push(layer('drawer', drawerOpen(), 1, 148))
   // braids woman (thin): files at the cabinet, writes on the whiteboard
-  const bw = woman({ body: 'thin', hair: 'braids', skin: '#a66b43', nose: 1, look: -1, huipil: '#e6dcc6', yoke: [RED, PURPLE, TEAL, PINK], skirt: '#8e2a22', skirt2: '#d9a23a', pattern: 'ikat', faja: PURPLE, ear: 'gold' })
+  const bw = woman({ body: 'thin', hair: 'braids', skin: '#a66b43', look: -1, huipil: '#e6dcc6', yoke: [RED, PURPLE, TEAL, PINK], skirt: '#8e2a22', skirt2: '#d9a23a', pattern: 'ikat', faja: PURPLE, ear: 'gold' })
   const bwX = 76 - GCX, bwY = 238 - bw.H
   const bwR = armReach(bw, -1, 'paper')
   L.push(`<g class="wk-b">`
@@ -656,7 +651,7 @@ bg.push(`<rect class="fl" x="317" y="54" width="6" height="6" fill="#ffb45a"/>`)
   L.push(`<rect class="w-write pen" x="143" y="316" width="2" height="10" fill="#1d2a3a"/>`)
   L.push(paths(deskArm(wr.sk, wrX + wr.cx + 22, wrY + wr.ty + 8, 176, 322, GOLD), 0, 0))
   // the runner: petite woman walking papers from the cabinet to the desk
-  const pw = woman({ body: 'petite', hair: 'bob', skin: '#8c5634', nose: 2, crop: 6, look: 0, huipil: '#b3232c', yoke: ['#1d1a2a', YELLOW, TEAL, '#1d1a2a'], skirt: '#26305c', skirt2: '#d8d0bc', pattern: 'ikat', faja: GOLD, ear: 'flare', beads: RED })
+  const pw = woman({ body: 'petite', hair: 'bob', skin: '#8c5634', crop: 6, look: 0, huipil: '#b3232c', yoke: ['#1d1a2a', YELLOW, TEAL, '#1d1a2a'], skirt: '#26305c', skirt2: '#d8d0bc', pattern: 'ikat', faja: GOLD, ear: 'flare', beads: RED })
   const pwX = 30 - GCX, pwY = 300 - pw.H
   L.push(`<g class="wk-p">`
     + layer('p-rest', armDown(pw, -1), pwX, pwY) + layer('p-rest', armDown(pw, 1), pwX, pwY)
@@ -691,7 +686,7 @@ bg.push(`<rect class="fl" x="317" y="54" width="6" height="6" fill="#ffb45a"/>`)
   const deskCup = new Grid(10, 11); cup(deskCup, 1, 1); deskCup.outline(); R.push(layer('desk-cup', deskCup, 150, 270))
   R.push(paths(cooler(), 194, 336))
   // curvy woman with horn buns: chats, carries papers up to the scribe
-  const tw = woman({ body: 'curvy', hair: 'horns', skin: '#6e4329', nose: 2, crop: 7, look: 1, huipil: '#c2367a', yoke: [YELLOW, TEAL, '#ffffff', ORANGE], skirt: '#2a6a7a', skirt2: PURPLE, skirt3: '#e6dcc6', pattern: 'plaid', faja: RED, ear: 'gold', lip: '#b3302a' })
+  const tw = woman({ body: 'curvy', hair: 'horns', skin: '#6e4329', crop: 7, look: 1, huipil: '#c2367a', yoke: [YELLOW, TEAL, '#ffffff', ORANGE], skirt: '#2a6a7a', skirt2: PURPLE, skirt3: '#e6dcc6', pattern: 'plaid', faja: RED, ear: 'gold', lip: '#b3302a' })
   const twX = 92 - GCX, twY = 474 - tw.H
   R.push(`<g class="wk-k">`
     + paths(armDown(tw, -1), twX, twY)
@@ -703,7 +698,7 @@ bg.push(`<rect class="fl" x="317" y="54" width="6" height="6" fill="#ffb45a"/>`)
     + layer('hk', heart(), twX + GCX - 5, twY - 10)
     + `</g>`)
   // full-figured woman with long hair: fills a cup at the cooler, brings it to the scribe
-  const lw = woman({ body: 'busty', hair: 'long', skin: '#b67c52', nose: 1, look: -1, huipil: '#4a2350', yoke: [PINK, ORANGE, YELLOW, TEAL, '#1a1420'], skirt: '#16131a', skirt2: PINK, pattern: 'motif', faja: TEAL, ear: 'jade' })
+  const lw = woman({ body: 'busty', hair: 'long', skin: '#b67c52', look: -1, huipil: '#4a2350', yoke: [PINK, ORANGE, YELLOW, TEAL, '#1a1420'], skirt: '#16131a', skirt2: PINK, pattern: 'motif', faja: TEAL, ear: 'jade' })
   const lwX = 164 - GCX, lwY = 478 - lw.H
   const lwReach = armReach(lw, 1, 'cup')
   R.push(`<g class="wk-l">`
